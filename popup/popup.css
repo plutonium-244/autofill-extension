@@ -1,0 +1,972 @@
+/* ═══════════════════════════════════════════════════════════
+   TTD Autofill Extension — popup.css (Monochrome + Single Saffron Accent)
+   Design Language: Google Pixel Monochrome with pill-shaped rows & single hero accent
+   Dimensions: Width 358px (-15%), Height 440px (-25%)
+   ═══════════════════════════════════════════════════════════ */
+
+/* ─── LOCAL FONT BUNDLES (Zero network requests on popup open) ── */
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/Outfit-400.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../fonts/Outfit-500.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/Outfit-600.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/Outfit-700.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/Inter-400.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../fonts/Inter-500.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/Inter-600.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/Inter-700.ttf') format('truetype');
+}
+
+/* ─── CSS CUSTOM PROPERTIES (COLOR TOKENS & USAGE DESCRIPTIONS) ──── */
+:root {
+  /* ── Saffron Hero Accent (Primary "Fill All Details" Button & Highlights) ── */
+  --saffron-start: #FF6F00;
+  /* Main gradient start color for the primary "Fill All Details" hero button & active highlights */
+  --saffron-mid: #E65100;
+  /* Gradient midpoint for "Fill All Details" hero button & active focus rings */
+  --saffron-end: #D84315;
+  /* Gradient end color for "Fill All Details" hero button depth & active badge borders */
+
+  /* ── Popup Surfaces & Container Backgrounds (Light Mode) ── */
+  --m3-bg: #fffaf2;
+  /* Main popup body background (warm cream backdrop in light mode) */
+  --m3-surface: #FFFFFF;
+  /* Primary card background (pilgrim rows, form panels, dropdown menus, modals) */
+  --m3-surface-container-low: #F1F3F4;
+  /* Depressed container backgrounds & subtle section cards */
+  --m3-surface-container: #ececec;
+  /* Header bar background, form input box background & tab strips */
+  --m3-surface-container-highest: #fcdc7d;
+  /* Avatar background circles (gender icons 🧔🏻‍♂️/👩🏻), row hover states & active dropdown items */
+
+  /* ── Typography & Outline Borders (Light Mode) ── */
+  --m3-on-surface: #202124;
+  /* Primary text color (headings, pilgrim names, form input values, card titles) */
+  --m3-on-surface-variant: #5F6368;
+  /* Secondary text color (age/gender subtext, ID numbers, labels, placeholders) */
+  --m3-outline: #b7b7ab;
+  /* Primary input borders, card stroke outlines & button borders */
+  --m3-outline-variant: #e9c1c1;
+  /* Soft divider lines between rows, scrollbar thumb & subtle card separators */
+  --m3-hint: #80868B;
+  /* Muted hint text, disabled icon states & empty state placeholder text */
+
+  /* ── Neutral Action Buttons (+ New Pilgrim, Add Saved Pilgrims, Save General Details) ── */
+  --neutral-btn-bg: #E8EAED;
+  /* Default background color for secondary action buttons (+ New Pilgrim, Save General Details) */
+  --neutral-btn-hover: #DADCE0;
+  /* Hover state background color for secondary action buttons */
+  --neutral-btn-text: #202124;
+  /* Text color inside secondary action buttons */
+
+  /* ── Status & Error Feedback ── */
+  --m3-error: #D93025;
+  /* Inline validation error text (e.g. Aadhaar check error), error input borders & delete buttons */
+  --m3-error-container: #FCE8E6;
+  /* Error banner callout box background color */
+  --m3-on-error-container: #601410;
+  /* Error banner callout box text color */
+
+  /* ── Shape Radii & Transitions ── */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  --gap: 8px;
+  --transition: 0.2s cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* ─── DARK MODE COLOR OVERRIDES & USAGE DESCRIPTIONS ─── */
+[data-theme="dark"] {
+  /* ── Saffron Hero Accent (Dark Mode Adjustments) ── */
+  --saffron-start: #FF8F00;
+  /* Brighter saffron start color for high contrast on dark backgrounds */
+  --saffron-mid: #FF6F00;
+  /* Midpoint saffron for dark mode hero button & active focus rings */
+  --saffron-end: #E65100;
+  /* Gradient end saffron for hero button depth in dark mode */
+
+  /* ── Dark Surfaces & Backgrounds ── */
+  --m3-bg: #141416;
+  /* Deep dark body background (OLED dark backdrop) */
+  --m3-surface: #202124;
+  /* Dark card background (pilgrim rows, form panels, dropdown menus) */
+  --m3-surface-container-low: #1C1D1F;
+  /* Depressed dark container panels & subtle inner cards */
+  --m3-surface-container: #282A2D;
+  /* Header title bar dark background & input box background in dark mode */
+  --m3-surface-container-highest: #323538;
+  /* Avatar icon background circles, hover highlights & active dropdown items in dark mode */
+
+  /* ── Dark Typography & Outlines ── */
+  --m3-on-surface: #E8EAED;
+  /* Primary text color in dark mode (bright high-contrast text for names/headings) */
+  --m3-on-surface-variant: #9AA0A6;
+  /* Secondary subtext in dark mode (age, gender, ID details, labels) */
+  --m3-outline: #5F6368;
+  /* Input borders & card outlines in dark mode */
+  --m3-outline-variant: #3C4043;
+  /* Soft divider lines & scrollbar thumb in dark mode */
+  --m3-hint: #80868B;
+  /* Muted hint text in dark mode */
+
+  /* ── Dark Action Buttons ── */
+  --neutral-btn-bg: #323538;
+  /* Background color for secondary action buttons in dark mode */
+  --neutral-btn-hover: #474340;
+  /* Hover background color for secondary action buttons in dark mode */
+  --neutral-btn-text: #E8EAED;
+  /* Text color inside secondary action buttons in dark mode */
+
+  /* ── Dark Status & Error Feedback ── */
+  --m3-error: #F2994A;
+  /* Error text color & input error borders in dark mode */
+  --m3-error-container: #5C1D1A;
+  /* Dark red error callout box background in dark mode */
+  --m3-on-error-container: #FAD2CF;
+  /* Error callout text color in dark mode */
+}
+
+/* ─── STRICT 15% REDUCED WIDTH & 25% REDUCED HEIGHT ──────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+html {
+  font-size: 14px;
+  width: 358px !important;
+  /* Exactly 15% width reduction from 420px */
+  height: 440px !important;
+  /* Exactly 25% height reduction from 590px */
+  max-height: 440px !important;
+  overflow: hidden;
+}
+
+body {
+  font-family: 'Google Sans', 'Product Sans', 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--m3-bg);
+  color: var(--m3-on-surface);
+  width: 358px !important;
+  height: 440px !important;
+  max-height: 440px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  transition: background-color var(--transition), color var(--transition);
+}
+
+/* Prevent halonation/blurring on bold white text in dark mode by opening letter spacing and removing text glow */
+[data-theme="dark"] * {
+  letter-spacing: 0.02em;
+  text-shadow: none !important;
+}
+
+/* ─── SCROLLBAR ──────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--m3-outline-variant);
+  border-radius: var(--radius-pill);
+}
+
+/* ─── FLAT SLIM VIBRANT ORANGE TOP APP BAR WITH COLOR VARIATION ────── */
+.header {
+  /* Light mode: Light grey background */
+  background: linear-gradient(120deg, #c8955b 0%, #cf977c 35%, #dea88c 70%, #ad8954 100%) !important;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  border-radius: 0;
+  border-bottom: 1px solid rgba(255, 143, 0, 0.28);
+  box-shadow: 0 4px 16px rgba(120, 50, 0, 0.7);
+}
+
+[data-theme="dark"] .header {
+  /* Dark mode: Deep cosmic orange/rust gradient with rich tonal variation */
+  background: linear-gradient(120deg, #2B1100 0%, #451A00 35%, #1F0C00 70%, #5A2200 100%) !important;
+  border-bottom: 1px solid rgba(255, 143, 0, 0.28);
+  box-shadow: 0 4px 16px rgba(120, 50, 0, 0.7);
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  z-index: 2;
+}
+
+.header-logo-img {
+  height: 25px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+}
+
+.header-center {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.header-title {
+  font-size: 1.10rem;
+  font-weight: 700;
+  color: #000000 !important;
+  /* Orange title in light mode */
+  letter-spacing: -0.1px;
+}
+
+[data-theme="dark"] .header-title {
+  color: #FFFFFF !important;
+  /* Crisp bright white title in dark mode */
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  z-index: 2;
+}
+
+.icon-btn {
+  background: rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.22);
+  border-radius: var(--radius-pill);
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 13px;
+  color: #121218;
+  transition: background var(--transition), transform var(--transition);
+  backdrop-filter: blur(4px);
+}
+
+.icon-btn:hover {
+  background-color: rgba(0, 0, 0, 0.16);
+  transform: scale(1.08);
+}
+
+[data-theme="dark"] .icon-btn {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .icon-btn:hover {
+  background-color: rgba(255, 255, 255, 0.24);
+  transform: scale(1.08);
+}
+
+/* ─── MAIN CONTENT AREA ──────────────────────────────────── */
+.content-container {
+  padding: 12px 14px 16px;
+}
+
+.view {
+  display: none;
+  animation: materialFadeIn 0.18s ease;
+}
+
+.view.active {
+  display: block;
+}
+
+#view-saved-list.active {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+@keyframes materialFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ─── HERO ACTION BUTTON (VIBRANT ACCENT + BLACK TEXT) ───── */
+.btn-fill-all {
+  width: 100%;
+  padding: 12px 18px;
+  background: linear-gradient(135deg, var(--saffron-end) 0%, var(--saffron-start) 55%, var(--saffron-end) 100%) !important;
+  color: #0F0903 !important;
+  /* Crisp black font so vibrant orange background does not get dominated by white */
+  border: none;
+  border-radius: var(--radius-pill);
+  font-family: inherit;
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 4px 14px rgba(230, 81, 0, 0.4);
+  transition: all 0.25s cubic-bezier(0.2, 0, 0, 1);
+  margin-bottom: 12px;
+  text-shadow: none;
+  position: relative;
+  z-index: 1;
+}
+
+.btn-fill-all:hover {
+  background: linear-gradient(135deg, #FF7F00 0%, #FF6F00 50%, #FF7F00 100%) !important;
+  transform: translateY(-2px) scale(1.015);
+  /* Exclusive ambient solar glow only on hero button */
+  box-shadow: 0 0 22px rgba(255, 143, 0, 0.8), 0 0 40px rgba(255, 111, 0, 0.45), 0 5px 18px rgba(230, 81, 0, 0.9) !important;
+  filter: brightness(1.08);
+}
+
+.btn-fill-all:active {
+  transform: translateY(0) scale(0.99);
+  box-shadow: 0 3px 10px rgba(230, 81, 0, 0.5) !important;
+}
+
+.fill-icon {
+  font-size: 1.15rem;
+}
+
+/* ─── SECTION HEADERS & CLEAR ALL BUTTONS ────────────────── */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.section-title-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.section-label {
+  font-size: 0.70rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: var(--m3-on-surface-variant);
+  text-transform: uppercase;
+}
+
+.count-badge {
+  background-color: var(--m3-surface-container-highest);
+  color: var(--m3-on-surface-variant);
+  font-size: 0.70rem;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+}
+
+.btn-text-danger {
+  background: transparent;
+  border: none;
+  color: var(--m3-error);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--transition);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.btn-text-danger:hover {
+  background-color: var(--m3-error-container);
+  color: var(--m3-on-error-container);
+}
+
+/* ─── PILL-SHAPED PILGRIM ROWS (Ultra-Compact) ───────────── */
+.pilgrim-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.pilgrim-card-pill {
+  background-color: var(--m3-surface);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: var(--radius-pill);
+  /* True pill shaped row */
+  padding: 5px 12px 5px 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.pilgrim-card-pill:hover {
+  border-color: var(--m3-outline);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.pill-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: var(--m3-surface-container-highest);
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid var(--m3-outline-variant);
+}
+
+.pill-info {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.pill-name {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--m3-on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pill-summary {
+  font-size: 0.72rem;
+  color: var(--m3-on-surface-variant);
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.dot-sep {
+  opacity: 0.5;
+  font-size: 0.65rem;
+}
+
+.pill-actions {
+  display: flex;
+  gap: 2px;
+}
+
+.pill-action-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background-color: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--m3-on-surface-variant);
+  transition: all var(--transition);
+}
+
+.pill-action-btn.edit:hover {
+  background-color: var(--m3-surface-container-highest);
+  color: var(--m3-on-surface);
+  border-color: var(--m3-outline-variant);
+}
+
+.pill-action-btn.delete:hover {
+  background-color: var(--m3-error-container);
+  color: var(--m3-on-error-container);
+  border-color: var(--m3-error);
+}
+
+/* ─── M3 EMPTY STATE ─────────────────────────────────────── */
+.empty-state {
+  text-align: center;
+  padding: 18px 14px;
+  color: var(--m3-on-surface-variant);
+  background-color: var(--m3-surface-container);
+  border: 1px dashed var(--m3-outline-variant);
+  border-radius: var(--radius-md);
+  margin-bottom: 10px;
+}
+
+.empty-icon {
+  font-size: 2.0rem;
+  margin-bottom: 6px;
+  opacity: 0.8;
+}
+
+.empty-title {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--m3-on-surface);
+}
+
+.empty-sub {
+  font-size: 0.74rem !important;
+  margin-top: 2px;
+  color: var(--m3-hint);
+}
+
+/* ─── STATUS & MAX LIMIT BANNER ──────────────────────────── */
+.status-banner {
+  background-color: var(--m3-surface-container-highest);
+  color: var(--m3-on-surface);
+  border: 1px solid var(--m3-outline);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.banner-icon {
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.banner-text strong {
+  font-size: 0.84rem;
+  display: block;
+  color: var(--m3-on-surface);
+}
+
+.banner-text p {
+  font-size: 0.74rem;
+  margin-top: 2px;
+  color: var(--m3-on-surface-variant);
+}
+
+/* ─── MONOCHROME SECONDARY / TONAL BUTTONS (NO GLOW) ─────── */
+.btn-secondary {
+  width: 100%;
+  padding: 9px;
+  background-color: var(--neutral-btn-bg);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: var(--radius-pill);
+  color: var(--neutral-btn-text);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all var(--transition);
+}
+
+.btn-secondary:hover {
+  background-color: var(--neutral-btn-hover);
+  border-color: var(--m3-outline);
+  transform: translateY(-1px);
+}
+
+.btn-icon {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+/* Monochrome Save General Details Button (Clean elevation, No glow) */
+.btn-tonal {
+  width: 100%;
+  padding: 10px;
+  background-color: var(--neutral-btn-bg);
+  color: var(--neutral-btn-text);
+  border: 1px solid var(--m3-outline);
+  border-radius: var(--radius-pill);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+  margin-top: 6px;
+}
+
+.btn-tonal:hover {
+  background-color: var(--neutral-btn-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+}
+
+/* Monochrome Save Changes / Add Pilgrim Submit Button (No glow) */
+.btn-primary-pill {
+  width: 100%;
+  padding: 11px;
+  background-color: var(--neutral-btn-bg);
+  color: var(--neutral-btn-text);
+  border: 1px solid var(--m3-outline);
+  border-radius: var(--radius-pill);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+  margin-top: 4px;
+}
+
+.btn-primary-pill:hover {
+  background-color: var(--neutral-btn-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+}
+
+/* ─── CUSTOM DROPDOWN ITEMS ───────────────────────────────── */
+.dropdown-item {
+  padding: 8px 12px;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  color: var(--m3-on-surface);
+  font-size: 0.88rem;
+  font-weight: 500;
+  transition: background var(--transition);
+}
+
+.dropdown-item:hover {
+  background: var(--neutral-btn-hover);
+}
+
+/* ─── PILGRIM SELECT ROW (FROM VAULT) ────────────────────── */
+.pilgrim-select-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: var(--radius-sm);
+  background-color: var(--m3-surface);
+  cursor: pointer;
+  transition: all var(--transition);
+  user-select: none;
+}
+
+.pilgrim-select-row:hover {
+  background-color: var(--m3-surface-container-highest);
+}
+
+.pilgrim-select-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.pilgrim-select-name {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--m3-on-surface);
+  margin-bottom: 2px;
+}
+
+.pilgrim-select-details {
+  font-size: 0.75rem;
+  color: var(--m3-on-surface-variant);
+}
+
+.pilgrim-select-btn {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--m3-outline);
+  background-color: var(--m3-surface);
+  color: var(--m3-on-surface);
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition: all var(--transition);
+}
+
+.pilgrim-select-row input[type="checkbox"] {
+  display: none;
+}
+
+.pilgrim-select-row:has(input:checked) {
+  border-color: var(--saffron-start);
+  background-color: rgba(255, 111, 0, 0.05);
+}
+
+.pilgrim-select-row:has(input:checked) .pilgrim-select-btn {
+  background-color: var(--saffron-start);
+  color: #fff;
+  border-color: var(--saffron-start);
+  box-shadow: 0 2px 8px rgba(230, 81, 0, 0.3);
+}
+
+/* ─── SECTION DIVIDER ────────────────────────────────────── */
+.section-divider {
+  border: none;
+  border-top: 1px solid var(--m3-outline-variant);
+  margin: 12px 0 10px;
+}
+
+/* ─── VIEW HEADER (ADD/EDIT) ─────────────────────────────── */
+.view-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.back-btn {
+  background-color: var(--m3-surface-container-highest);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: var(--radius-pill);
+  color: var(--m3-on-surface-variant);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.back-btn:hover {
+  background-color: var(--m3-outline-variant);
+  color: var(--m3-on-surface);
+}
+
+.view-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: var(--m3-on-surface);
+  flex: 1;
+}
+
+.slot-indicator {
+  font-size: 0.70rem;
+  color: var(--m3-hint);
+}
+
+/* ─── GENERAL DETAILS & FORM SPACE SAVING (Compact) ──────── */
+.general-form-container,
+.pilgrim-edit-container {
+  background-color: var(--m3-surface-container);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  /* Tighter padding to save vertical space */
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  margin-bottom: 4px;
+}
+
+.form-row.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+  /* Tighter margin-bottom to reduce height */
+}
+
+.form-group label {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--m3-on-surface-variant);
+  margin-left: 2px;
+}
+
+.required {
+  color: var(--m3-error);
+}
+
+/* Outlined Compact Text Fields */
+.form-group input,
+.form-group select {
+  width: 100%;
+  padding: 7px 10px;
+  /* Slimmer inputs to save vertical scrolling space */
+  background-color: var(--m3-surface);
+  border: 1.5px solid var(--m3-outline-variant);
+  border-radius: var(--radius-sm);
+  color: var(--m3-on-surface);
+  font-family: inherit;
+  font-size: 0.85rem;
+  transition: border-color var(--transition), box-shadow var(--transition);
+  outline: none;
+}
+
+.form-group input::placeholder {
+  color: var(--m3-hint);
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  border-color: var(--saffron-start);
+  box-shadow: 0 0 0 2px rgba(255, 111, 0, 0.2);
+}
+
+.form-group input.error,
+.form-group select.error {
+  border-color: var(--m3-error);
+  box-shadow: 0 0 0 2px rgba(217, 48, 37, 0.15);
+}
+
+/* Select Styling with Repeating Arrows Fix Intact */
+.form-group select {
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%235F6368'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  background-size: 18px !important;
+  padding-right: 34px;
+}
+
+[data-theme="dark"] .form-group select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%239AA0A6'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+}
+
+.field-hint {
+  font-size: 0.68rem;
+  color: var(--m3-hint);
+  font-style: italic;
+  margin-top: 1px;
+  margin-left: 2px;
+}
+
+.form-error {
+  background-color: var(--m3-error-container);
+  border: 1px solid var(--m3-error);
+  border-radius: var(--radius-sm);
+  color: var(--m3-on-error-container);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+
+/* ─── TOAST NOTIFICATION ─────────────────────────────────── */
+.toast {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%) translateY(0);
+  background-color: #323538;
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: bold;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  z-index: 999;
+  white-space: nowrap;
+  opacity: 1;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+[data-theme="dark"] .toast {
+  background-color: #404347;
+}
+
+.toast.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(10px);
+}
+
+.toast.success {
+  background-color: #2E7D32 !important;
+  color: #fff !important;
+}
+
+.toast.error {
+  background-color: #B71C1C !important;
+  color: #fff !important;
+}
+
+.toast.info {
+  background-color: #323538;
+}
+
+/* ─── HIDDEN UTILITY ─────────────────────────────────────── */
+.hidden {
+  display: none !important;
+}

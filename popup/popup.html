@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TTD Autofill</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+
+<body>
+
+  <!-- ═══════════════════════════════════════════
+       CENTERED SAFFRON TEMPLE TOP APP BAR
+  ═══════════════════════════════════════════ -->
+  <header class="header">
+    <div class="header-left">
+      <img src="../icons/logo2.png" alt="Tirupati Emblems" class="header-logo-img" />
+    </div>
+    <div class="header-center">
+      <span class="header-title">Tirumala SED SmartFill</span>
+    </div>
+    <div class="header-right">
+      <button id="btn-open-settings" class="icon-btn" title="Settings" aria-label="Settings">⚙️</button>
+      <button id="btn-dark-mode" class="icon-btn" title="Toggle theme" aria-label="Toggle theme">🌙</button>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════
+       STATUS TOAST (M3 Snackbar style)
+  ═══════════════════════════════════════════ -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- ═══════════════════════════════════════════
+       MAIN SCROLLING CONTENT CONTAINER
+  ═══════════════════════════════════════════ -->
+  <main class="content-container">
+
+    <!-- ── VIEW: MAIN DASHBOARD ── -->
+    <div id="view-main" class="view active">
+
+      <!-- Saffron Hero Action Button with Ambient Glow -->
+      <button id="btn-fill-all" class="btn-fill-all" aria-label="Fill all pilgrim and general details on the TTD page">
+        <!-- span class="fill-icon">‼️</span -->
+        <span> AutoFill Details </span>
+      </button>
+
+      <!-- Section Header: Pilgrims -->
+      <div class="section-header">
+        <div class="section-title-wrapper">
+          <span class="section-label">SAVED PILGRIMS</span>
+          <span id="pilgrim-count-badge" class="count-badge">0 / 6</span>
+        </div>
+        <button id="btn-clear-pilgrims" class="btn-text-danger hidden" title="Erase all saved pilgrims">
+          Clear All
+        </button>
+      </div>
+
+      <!-- Pilgrims Card List -->
+      <div id="pilgrim-list" class="pilgrim-list" aria-label="Saved pilgrim profiles">
+        <!-- Pilgrim cards rendered by popup.js -->
+      </div>
+
+      <!-- M3 Empty State -->
+      <div id="no-pilgrims-msg" class="empty-state">
+        <div class="empty-icon">🕉️</div>
+        <p class="empty-title">No pilgrims added yet</p>
+        <p class="empty-sub">Your data is kept entirely private and strictly stored on your PC.</p>
+      </div>
+
+      <!-- Max Pilgrims Reached Banner (Hidden unless count == 6) -->
+      <div id="max-pilgrims-banner" class="status-banner hidden">
+        <span class="banner-icon">✅</span>
+        <div class="banner-text">
+          <strong>Maximum limit reached (6/6)</strong>
+          <p>You cannot add more than 6 pilgrims per ticket booking.</p>
+        </div>
+      </div>
+
+      <!-- Add Pilgrim / Load from Vault Controls -->
+      <div style="display: flex; gap: 6px; margin-bottom: 16px;">
+        <button id="btn-add-pilgrim" class="btn-secondary" aria-label="Add a new pilgrim profile"
+          style="flex: 1; padding: 6px 4px; font-size: 0.8rem;">
+          Add New
+        </button>
+        <button id="btn-add-saved" class="btn-secondary" aria-label="Add from saved pilgrims"
+          style="flex: 1; padding: 6px 4px; font-size: 0.8rem;">
+          Saved
+        </button>
+        <div style="flex: 1.5; display: flex; gap: 4px; position: relative;">
+
+          <div id="custom-set-dropdown" class="custom-dropdown" style="flex: 1; height: 100%;">
+            <button type="button" id="custom-set-dropdown-btn" class="btn-secondary dropdown-btn"
+              aria-haspopup="listbox"
+              style="width: 100%; padding: 6px 8px; font-size: 0.8rem; justify-content: space-between;">
+              <span id="custom-set-dropdown-text"
+                style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Load Saved</span>
+              <span style="font-size: 0.65rem; opacity: 0.7; margin-left: 4px; flex-shrink: 0;">▼</span>
+            </button>
+            <ul id="custom-set-dropdown-list" class="dropdown-list hidden" role="listbox"
+              style="position: absolute; top: 100%; left: 0; width: 140px; margin-top: 4px; padding: 4px; background: var(--m3-surface); border: 1px solid var(--m3-outline-variant); border-radius: var(--radius-md); box-shadow: 0 4px 12px rgba(0,0,0,0.3); list-style: none; max-height: 150px; overflow-y: auto; z-index: 100;">
+              <li class="dropdown-item" data-value="">Load Saved</li>
+              <!-- Populated by JS -->
+            </ul>
+          </div>
+
+          <select id="select-saved-set" style="display: none;">
+            <option value="">Load Saved</option>
+          </select>
+        </div>
+      </div>
+
+      <hr class="section-divider" />
+
+      <!-- Section Header: General Details -->
+      <div class="section-header">
+        <span class="section-label">GENERAL DETAILS</span>
+        <button id="btn-clear-general" class="btn-text-danger hidden" title="Erase general address details">
+          Clear Details
+        </button>
+      </div>
+
+      <!-- Inline M3 Card Form for General Details -->
+      <form id="form-general" class="general-form-container" novalidate>
+        <div class="form-group">
+          <label for="input-email">Email Address</label>
+          <input type="email" id="input-email" placeholder="e.g. devotee@example.com" autocomplete="off" />
+        </div>
+
+        <div class="form-row two-col">
+          <div class="form-group">
+            <label for="input-city">City</label>
+            <input type="text" id="input-city" placeholder="City" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="input-state">State</label>
+            <input type="text" id="input-state" placeholder="State" autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div class="form-group">
+            <label for="input-country">Country</label>
+            <input type="text" id="input-country" value="India" placeholder="e.g. India" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="input-pincode">Pincode</label>
+            <input type="text" id="input-pincode" placeholder="6-digit PIN" maxlength="10" autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="input-gothram">Gothram</label>
+          <input type="text" id="input-gothram" placeholder="Optional (for Homam)" autocomplete="off" />
+          <span class="field-hint">Used when booking Tirumala Divyanugraha Homam tickets</span>
+        </div>
+
+
+        <button type="submit" id="btn-save-general" class="btn-tonal">
+          Save General Details
+        </button>
+      </form>
+
+    </div>
+
+    <!-- ── VIEW: ADD / EDIT PILGRIM FORM ── -->
+    <div id="view-add-edit" class="view">
+
+      <div class="view-header">
+        <button id="btn-back-from-edit" class="back-btn" aria-label="Go back">← Back</button>
+        <h2 id="add-edit-title" class="view-title">ADD PILGRIM</h2>
+        <span id="pilgrim-slot-indicator" class="slot-indicator">(0/6 pilgrims)</span>
+      </div>
+
+      <form id="form-pilgrim" class="pilgrim-edit-container" novalidate>
+
+        <div class="form-row two-col">
+          <div class="form-group">
+            <label for="input-name">Full Name <span class="required">*</span></label>
+            <input type="text" id="input-name" placeholder="Name as on ID" maxlength="100" autocomplete="off"
+              required />
+          </div>
+          <div class="form-group">
+            <label for="input-age">Age <span class="required">*</span></label>
+            <input type="number" id="input-age" placeholder="Years" min="1" max="120" autocomplete="off" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="input-gender">Gender <span class="required">*</span></label>
+          <select id="input-gender" required>
+            <option value="">Select Gender</option>
+            <option value="Female">Female</option>
+            <option value="Male">Male</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="input-id-proof">ID Proof Type <span class="required">*</span></label>
+          <select id="input-id-proof" required>
+            <option value="Aadhaar Card" selected>Aadhaar Card (Default)</option>
+            <option value="Passport">Passport</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="input-id-number">ID Card Number <span class="required">*</span></label>
+          <input type="text" id="input-id-number" placeholder="e.g. 12-digit Aadhaar Number" maxlength="12"
+            inputmode="numeric" autocomplete="off" required />
+          <div id="aadhaar-error-msg"
+            style="color: var(--m3-error); font-size: 0.75rem; margin-top: 4px; display: none;">Invalid Aadhaar checksum
+          </div>
+        </div>
+
+        <div id="form-error" class="form-error hidden"></div>
+
+        <button type="submit" id="btn-save-pilgrim" class="btn-primary-pill">
+          <span id="save-pilgrim-btn-text">Add Pilgrim</span>
+        </button>
+
+      </form>
+
+    </div>
+
+    <!-- ── VIEW: ADD SAVED PILGRIMS ── -->
+    <div id="view-saved-list" class="view">
+      <div class="view-header" style="flex-shrink: 0;">
+        <button id="btn-back-from-saved" class="back-btn" aria-label="Go back">← Back</button>
+        <h2 class="view-title">SAVED PILGRIMS</h2>
+      </div>
+      <div class="pilgrim-edit-container" style="padding: 0; flex-grow: 1; overflow-y: auto;">
+        <div id="saved-pilgrims-list" style="display: flex; flex-direction: column; gap: 6px; padding: 8px;">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+
+</html>

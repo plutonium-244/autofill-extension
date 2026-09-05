@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TTD Autofill Settings</title>
+  <link rel="stylesheet" href="../popup/popup.css" />
+  <link rel="stylesheet" href="options.css" />
+</head>
+
+<body>
+  <div class="opt-layout">
+    <aside class="opt-sidebar">
+      <div class="opt-brand">
+        <h2>TTD Autofill</h2>
+        <span>Settings & Vault</span>
+      </div>
+      <nav class="opt-nav">
+        <button type="button" class="opt-nav-btn active" data-tab="vault">Pilgrim Vault</button>
+        <button type="button" class="opt-nav-btn" data-tab="sets">Sets / Groups</button>
+        <button type="button" class="opt-nav-btn" data-tab="import-export">Import / Export</button>
+        <button type="button" class="opt-nav-btn" data-tab="privacy">Privacy &amp; About</button>
+      </nav>
+      <div class="opt-sidebar-footer">
+        <button type="button" class="btn btn-secondary" id="theme-toggle"
+          style="padding: 10px; display: flex; justify-content: center; gap: 8px;">☀️ / 🌙 Toggle Theme</button>
+      </div>
+    </aside>
+
+    <main class="opt-main">
+      <!-- VAULT TAB -->
+      <section id="tab-vault" class="opt-tab-content active">
+        <header class="opt-header">
+          <div>
+            <h1>Pilgrim Vault</h1>
+            <p>Add and manage saved pilgrims. These will be available in the popup.</p>
+          </div>
+          <button type="button" id="vault-add-btn" class="btn-fill-all"
+            style="width: auto; padding: 12px 24px; font-size: 1rem; border-radius: 999px;">+ Add Pilgrim</button>
+        </header>
+
+        <div class="vault-layout">
+          <!-- LEFT: Pilgrim list -->
+          <div class="vault-list-col">
+            <div id="vault-list" class="vault-list">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- RIGHT: Add/Edit form panel -->
+          <div class="vault-form-col" id="vault-form-panel" style="display: none;">
+            <div class="card p-4" style="position: sticky; top: 16px;">
+              <form id="vault-form">
+                <h2 id="vault-modal-title">Add Pilgrim</h2>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Name</label>
+                    <input type="text" id="v-name" required />
+                  </div>
+                  <div class="form-group">
+                    <label>Age</label>
+                    <input type="number" id="v-age" required />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Gender</label>
+                    <select id="v-gender" required>
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>ID Proof</label>
+                    <select id="v-idproof" required>
+                      <option value="Aadhaar Card">Aadhaar Card</option>
+                      <option value="Passport">Passport</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>ID Number</label>
+                  <input type="text" id="v-idnumber" maxlength="12" inputmode="numeric" required />
+                  <div id="v-aadhaar-error-msg"
+                    style="color: var(--m3-error); font-size: 0.75rem; margin-top: 4px; display: none;">Invalid Aadhaar
+                    checksum</div>
+                </div>
+                <div class="modal-actions" style="margin-top: 16px;">
+                  <button type="button" class="btn-secondary" id="vault-cancel-btn"
+                    style="width: auto; padding: 0 16px;">Cancel</button>
+                  <button type="submit" class="btn-fill-all" id="vault-save-btn"
+                    style="width: auto; margin-bottom: 0;">Save</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETS TAB -->
+      <section id="tab-sets" class="opt-tab-content">
+        <header class="opt-header">
+          <div>
+            <h1>Sets / Groups</h1>
+            <p>Group saved pilgrims together for faster booking (e.g., "Family").</p>
+          </div>
+          <button type="button" id="sets-add-btn" class="btn-fill-all"
+            style="width: auto; padding: 12px 24px; font-size: 1rem; border-radius: 999px;">+ Create Set</button>
+        </header>
+
+        <div id="sets-list" class="sets-list">
+          <!-- Populated by JS -->
+        </div>
+
+        <div id="sets-modal" class="card p-4" style="display: none; margin-bottom: 20px;">
+          <form id="sets-form">
+            <h2>Create/Edit Set</h2>
+            <div class="form-group">
+              <label>Set Name</label>
+              <input type="text" id="s-name" placeholder="e.g. My Family" required />
+            </div>
+            <div class="form-group">
+              <label>Number of Pilgrims</label>
+              <select id="s-num-pilgrims" required
+                style="width: 100%; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--m3-outline); background: var(--m3-surface); color: var(--m3-on-surface); font-family: inherit; font-size: 1rem; cursor: pointer;">
+                <option value="" disabled selected>Select number (1-6)</option>
+                <option value="1">1 Pilgrim</option>
+                <option value="2">2 Pilgrims</option>
+                <option value="3">3 Pilgrims</option>
+                <option value="4">4 Pilgrims</option>
+                <option value="5">5 Pilgrims</option>
+                <option value="6">6 Pilgrims</option>
+              </select>
+            </div>
+            <div class="form-group" id="s-pilgrim-slots-container" style="display: none; margin-top: 16px;">
+              <label>Select Pilgrims in Order (First slot = First in popup)</label>
+              <div id="s-pilgrim-slots" style="display: flex; flex-direction: column; gap: 12px; margin-top: 8px;">
+                <!-- Select slots populated by JS -->
+              </div>
+            </div>
+            <div class="modal-actions" style="margin-top: 24px;">
+              <button type="button" class="btn-secondary" id="sets-cancel-btn"
+                style="width: auto; padding: 0 16px;">Cancel</button>
+              <button type="submit" class="btn-fill-all" id="sets-save-btn" style="width: auto; margin-bottom: 0;">Save
+                Set</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- IMPORT / EXPORT TAB -->
+      <section id="tab-import-export" class="opt-tab-content">
+        <div style="max-width: 800px; margin: 0 auto; padding-top: 16px;">
+          <header class="opt-header">
+            <div>
+              <h1>Import &amp; Export</h1>
+              <p>Back up your data or move it to another device.</p>
+            </div>
+          </header>
+
+          <div class="card p-4" style="margin-bottom: 24px; border-radius: var(--radius-lg);">
+            <h2>Export Data</h2>
+            <p style="margin-top: 8px; line-height: 1.6; color: var(--m3-on-surface-variant);">
+              Export all your saved pilgrims, sets, and general details as a single <strong>.json</strong> backup file.
+              Keep this file safe — it contains your personal ID numbers and booking details. You can use it to restore
+              your data later or transfer it to another device.
+            </p>
+            <button type="button" id="btn-export-data" class="btn-fill-all"
+              style="width: auto; margin-top: 16px; padding: 12px 28px; border-radius: 999px; font-size: 1rem;">⇑ Export
+              Backup</button>
+          </div>
+
+          <div class="card p-4" style="border-radius: var(--radius-lg);">
+            <h2>Import Data</h2>
+            <p style="margin-top: 8px; line-height: 1.6; color: var(--m3-on-surface-variant);">
+              Restore your saved data from a previously exported <strong>.json</strong> backup file. This will
+              <strong>merge</strong> the imported pilgrims and sets with any existing data, deduplicating by Aadhaar
+              number. Your current data will not be erased.
+            </p>
+            <p style="margin-top: 8px; line-height: 1.6; color: var(--m3-on-surface-variant);">
+              To fully replace all data, use the <em>Erase Everything</em> option in Privacy &amp; About first, then
+              import.
+            </p>
+            <div style="margin-top: 16px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+              <input type="file" id="import-file-input" accept=".json" style="display: none;" />
+              <button type="button" id="btn-import-data" class="btn-fill-all"
+                style="width: auto; padding: 12px 28px; border-radius: 999px; font-size: 1rem;">⇓ Import Backup</button>
+              <div id="import-status" style="font-size: 0.9rem; color: var(--m3-on-surface-variant);"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PRIVACY &amp; ABOUT TAB -->
+      <section id="tab-privacy" class="opt-tab-content">
+        <div style="max-width: 800px; margin: 0 auto; padding-top: 16px;">
+          <header class="opt-header">
+            <div>
+              <h1>Privacy & About</h1>
+              <p>Information about TTD Autofill and data security.</p>
+            </div>
+          </header>
+          <div class="card p-4" style="margin-bottom: 24px; border-radius: var(--radius-lg);">
+            <h2>How it Works</h2>
+            <p style="margin-top: 8px; line-height: 1.6; color: var(--m3-on-surface-variant);">
+              TTD Autofill is designed to help you quickly fill pilgrim details on the TTD booking portal. It uses
+              advanced, layout-agnostic matching to instantly inject your saved data, bypassing UI lags and saving
+              precious time during high-demand bookings.
+            </p>
+
+            <h2 style="margin-top: 24px;">Your Data is 100% Safe</h2>
+            <p style="margin-top: 8px; line-height: 1.6; color: var(--m3-on-surface-variant);">
+              Privacy is our top priority. <strong>All your personal data is stored strictly locally on your
+                device.</strong> This extension has zero external network requests—no tracking, no analytics, and no
+              remote servers. Your information never leaves your browser.
+            </p>
+          </div>
+
+          <div class="card p-4"
+            style="border: 1px solid var(--m3-error); background-color: rgba(217, 48, 37, 0.05); border-radius: var(--radius-lg); padding: 24px;">
+            <h2 style="color: var(--m3-error);">Erase data stored in browser</h2>
+            <p style="margin-top: 8px; margin-bottom: 20px; line-height: 1.6; color: var(--m3-on-surface-variant);">
+              This action will permanently erase all your saved Pilgrims, Sets, and General Details from this browser.
+              This action cannot be undone.
+            </p>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label style="color: var(--m3-error); font-weight: bold; margin-bottom: 8px; display: block;">Type DELETE
+                to confirm</label>
+              <div style="display: flex; gap: 12px; align-items: center;">
+                <input type="text" id="input-delete-confirm" placeholder="DELETE"
+                  style="max-width: 250px; border-color: var(--m3-error); padding: 10px 14px;" autocomplete="off" />
+                <button type="button" id="btn-delete-all" class="btn-secondary"
+                  style="color: var(--m3-error); border-color: var(--m3-error); padding: 10px 20px;">Erase
+                  Everything</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+  <script src="options.js"></script>
+</body>
+
+</html>
