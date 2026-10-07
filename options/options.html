@@ -19,6 +19,7 @@
       <nav class="opt-nav">
         <button type="button" class="opt-nav-btn active" data-tab="vault">Pilgrim Vault</button>
         <button type="button" class="opt-nav-btn" data-tab="sets">Sets / Groups</button>
+        <button type="button" class="opt-nav-btn" data-tab="shortcut">Keyboard Shortcut</button>
         <button type="button" class="opt-nav-btn" data-tab="import-export">Import / Export</button>
         <button type="button" class="opt-nav-btn" data-tab="privacy">Privacy &amp; About</button>
       </nav>
@@ -146,6 +147,80 @@
                 Set</button>
             </div>
           </form>
+        </div>
+      </section>
+
+      <!-- KEYBOARD SHORTCUT TAB -->
+      <section id="tab-shortcut" class="opt-tab-content">
+        <div style="max-width: 680px; margin: 0 auto; padding-top: 16px;">
+          <header class="opt-header">
+            <div>
+              <h1>Keyboard Shortcut</h1>
+              <p>Trigger autofill on the TTD booking page without opening the popup.</p>
+            </div>
+          </header>
+
+          <!-- Enable / Disable toggle -->
+          <div class="card p-4" style="border-radius: var(--radius-lg); margin-bottom: 20px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px;">
+              <div>
+                <h2 style="margin: 0 0 4px;">Enable Shortcut</h2>
+                <p style="margin: 0; font-size: 0.9rem; color: var(--m3-on-surface-variant);">When disabled, the
+                  keyboard shortcut does nothing on the TTD page.</p>
+              </div>
+              <label class="shortcut-toggle" for="shortcut-enabled">
+                <input type="checkbox" id="shortcut-enabled" checked />
+                <span class="shortcut-toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Shortcut recorder -->
+          <div class="card p-4" style="border-radius: var(--radius-lg); margin-bottom: 20px;">
+            <h2 style="margin-bottom: 8px;">Set Shortcut Key</h2>
+            <p style="font-size: 0.9rem; color: var(--m3-on-surface-variant); margin-bottom: 16px; line-height: 1.5;">
+              Click the field below, then press your desired key combination (e.g. <kbd>Alt</kbd> + <kbd>A</kbd>).
+              Supported modifiers: <strong>Ctrl</strong>, <strong>Alt</strong>, <strong>Shift</strong>.
+              At least one modifier + one key is required.
+            </p>
+
+            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+              <div id="shortcut-recorder" tabindex="0" aria-label="Click to record keyboard shortcut" style="
+                  flex: 1; min-width: 180px;
+                  padding: 14px 20px;
+                  border: 2px solid var(--m3-outline);
+                  border-radius: var(--radius-pill);
+                  font-size: 1rem; font-weight: 700;
+                  cursor: pointer;
+                  text-align: center;
+                  background: var(--m3-surface-container);
+                  color: var(--m3-on-surface);
+                  transition: border-color 0.2s, box-shadow 0.2s;
+                  user-select: none;
+                ">
+                Alt+A
+              </div>
+              <button type="button" id="shortcut-clear-btn" class="btn-secondary"
+                style="width: auto; padding: 10px 20px;">
+                Reset to Default
+              </button>
+            </div>
+
+            <p id="shortcut-recorder-hint" style="font-size: 0.82rem; color: var(--m3-hint); margin-top: 10px;"></p>
+          </div>
+
+          <!-- Info card -->
+          <div class="card p-4" style="border-radius: var(--radius-lg); background: var(--m3-surface-container);">
+            <h2 style="margin-bottom: 8px;">How It Works</h2>
+            <ul
+              style="font-size: 0.9rem; color: var(--m3-on-surface-variant); line-height: 1.8; padding-left: 1.2em; margin: 0;">
+              <li>Open the TTD booking page and navigate to the pilgrim details form.</li>
+              <li>Press your shortcut key — no need to open the extension popup.</li>
+              <li>The extension reads your saved pilgrim &amp; general details and fills the form instantly.</li>
+              <li>A confirmation banner appears on the page to confirm the fill.</li>
+              <li>The shortcut does <strong>not</strong> trigger when you are typing inside a form field.</li>
+            </ul>
+          </div>
         </div>
       </section>
 

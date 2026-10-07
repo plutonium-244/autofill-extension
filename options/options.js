@@ -74,8 +74,8 @@ function showOptToast(message, type = 'info') {
   }
   const colors = {
     success: { bg: '#2E7D32', text: '#fff' },
-    error:   { bg: '#B71C1C', text: '#fff' },
-    info:    { bg: '#37474F', text: '#fff' },
+    error: { bg: '#B71C1C', text: '#fff' },
+    info: { bg: '#37474F', text: '#fff' },
   };
   const c = colors[type] || colors.info;
   toastEl.style.background = c.bg;
@@ -93,9 +93,9 @@ function showOptConfirm(message, onConfirm) {
     overlay = document.createElement('div');
     overlay.id = 'opt-confirm-overlay';
     overlay.style.cssText = [
-      'position:fixed','inset:0','z-index:10000',
-      'background:rgba(0,0,0,0.45)','display:flex',
-      'align-items:center','justify-content:center'
+      'position:fixed', 'inset:0', 'z-index:10000',
+      'background:rgba(0,0,0,0.45)', 'display:flex',
+      'align-items:center', 'justify-content:center'
     ].join(';');
     overlay.innerHTML = `
       <div style="background:var(--m3-surface);border-radius:16px;padding:28px 32px;max-width:420px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,0.3);">
@@ -497,7 +497,7 @@ btnDeleteAll.addEventListener('click', () => {
 });
 
 // ── Import / Export ──────────────────────────────────────────────────────────
-const ALL_STORAGE_KEYS = ['vaultPilgrims', 'pilgrimSets', 'ttd_general', 'ttd_pilgrims', 'ttd_dark_mode', 'theme'];
+const ALL_STORAGE_KEYS = ['vaultPilgrims', 'pilgrimSets', 'ttd_general', 'ttd_pilgrims', 'ttd_dark_mode', 'theme', 'ttd_shortcut', 'ttd_shortcut_enabled'];
 
 document.getElementById('btn-export-data').addEventListener('click', () => {
   chrome.storage.local.get(ALL_STORAGE_KEYS, (data) => {
@@ -571,3 +571,94 @@ document.getElementById('import-file-input').addEventListener('change', (e) => {
 // Init
 renderVault();
 renderSets();
+
+// ── Keyboard Shortcut Settings ──────────────────────────────────────────────
+const DEFAULT_SHORTCUT = 'Alt+A';
+
+const recorderEl = document.getElementById('shortcut-recorder');
+const hintEl = document.getElementById('shortcut-recorder-hint');
+const enabledEl = document.getElementById('shortcut-enabled');
+const clearBtn = document.getElementById('shortcut-clear-btn');
+
+let recorderActive = false;
+
+// Load saved state when the tab becomes visible
+document.querySelector('[data-tab="shortcut"]').addEventListener('click', loadShortcutSettings);
+loadShortcutSettings();
+
+function loadShortcutSettings() {
+  chrome.storage.local.get(['ttd_shortcut', 'ttd_shortcut_enabled'], (res) => {
+    if (recorderEl) recorderEl.textContent = res.ttd_shortcut || DEFAULT_SHORTCUT;
+    if (enabledEl) enabledEl.checked = res.ttd_shortcut_enabled !== false;
+  });
+}
+
+function normaliseKeyForRecorder(e) {
+  const parts = [];
+  if (e.ctrlKey) parts.push('Ctrl');
+  if (e.altKey) parts.push('Alt');
+  if (e.shiftKey) parts.push('Shift');
+  // Skip if only a modifier key was pressed
+  if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return null;
+  const key = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+  parts.push(key);
+  return parts.length >= 2 ? parts.join('+') : null; // require at least 1 modifier + 1 key
+}
+
+if (recorderEl) {
+  // Activate recording on click/focus
+  recorderEl.addEventListener('click', () => {
+    recorderActive = true;
+    recorderEl.style.borderColor = 'var(--saffron-start)';
+    recorderEl.style.boxShadow = '0 0 0 3px rgba(255,111,0,0.25)';
+    hintEl.textContent = 'Listening… press your key combination now.';
+    hintEl.style.color = 'var(--saffron-start)';
+  });
+
+  recorderEl.addEventListener('blur', () => {
+    recorderActive = false;
+    recorderEl.style.borderColor = '';
+    recorderEl.style.boxShadow = '';
+    hintEl.textContent = '';
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!recorderActive) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const combo = normaliseKeyForRecorder(e);
+    if (!combo) {
+      hintEl.textContent = 'Need at least one modifier key (Ctrl / Alt / Shift) + a letter or key.';
+      hintEl.style.color = 'var(--m3-error)';
+      return;
+    }
+
+    recorderEl.textContent = combo;
+    chrome.storage.local.set({ ttd_shortcut: combo }, () => {
+      hintEl.textContent = `Shortcut saved: ${combo}`;
+      hintEl.style.color = '#2E7D32';
+      recorderActive = false;
+      recorderEl.style.borderColor = '#2E7D32';
+      recorderEl.style.boxShadow = '0 0 0 3px rgba(46,125,50,0.2)';
+      recorderEl.blur();
+    });
+  });
+}
+
+if (enabledEl) {
+  enabledEl.addEventListener('change', () => {
+    chrome.storage.local.set({ ttd_shortcut_enabled: enabledEl.checked }, () => {
+      showOptToast(enabledEl.checked ? 'Shortcut enabled.' : 'Shortcut disabled.', enabledEl.checked ? 'success' : 'info');
+    });
+  });
+}
+
+if (clearBtn) {
+  clearBtn.addEventListener('click', () => {
+    chrome.storage.local.set({ ttd_shortcut: DEFAULT_SHORTCUT }, () => {
+      if (recorderEl) recorderEl.textContent = DEFAULT_SHORTCUT;
+      showOptToast(`Shortcut reset to default (${DEFAULT_SHORTCUT}).`, 'success');
+    });
+  });
+}

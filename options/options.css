@@ -7,7 +7,8 @@
 }
 
 /* Override popup.css fixed dimensions */
-html, body {
+html,
+body {
   width: 100% !important;
   height: 100vh !important;
   max-height: none !important;
@@ -151,17 +152,19 @@ body {
   gap: 16px;
 }
 
-.vault-card, .set-card {
+.vault-card,
+.set-card {
   background-color: var(--opt-surface);
   border: 1px solid var(--opt-border);
   border-radius: 12px;
   padding: 16px;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
-.vault-card-header, .set-card-header {
+.vault-card-header,
+.set-card-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -179,7 +182,8 @@ body {
   flex: 1;
 }
 
-.vault-card-actions, .set-card-actions {
+.vault-card-actions,
+.set-card-actions {
   display: flex;
   gap: 8px;
   margin-top: 16px;
@@ -192,13 +196,13 @@ body {
   padding: 24px;
   background-color: var(--opt-surface);
   color: var(--opt-text);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
   max-width: 500px;
   width: 100%;
 }
 
 .opt-modal::backdrop {
-  background-color: rgba(0,0,0,0.5);
+  background-color: rgba(0, 0, 0, 0.5);
 }
 
 .opt-modal h2 {
@@ -282,6 +286,7 @@ body {
   border-color: var(--saffron-start);
   box-shadow: 0 2px 8px rgba(230, 81, 0, 0.3);
 }
+
 /* Increase input font sizes for options page */
 input[type="text"],
 input[type="number"],
@@ -290,3 +295,64 @@ select {
   font-size: 1rem !important;
   padding: 8px !important;
 }
+
+/* ── Keyboard Shortcut Toggle Switch ──────────────────────── */
+.shortcut-toggle {
+  position: relative;
+  display: inline-block;
+  width: 52px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.shortcut-toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.shortcut-toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: var(--m3-outline);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.shortcut-toggle-slider::before {
+  content: '';
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  left: 4px;
+  top: 4px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+
+.shortcut-toggle input:checked+.shortcut-toggle-slider {
+  background: #2E7D32;
+}
+
+.shortcut-toggle input:checked+.shortcut-toggle-slider::before {
+  transform: translateX(24px);
+}
+
+/* kbd tag styling in instructions */
+kbd {
+  display: inline-block;
+  padding: 2px 7px;
+  font-size: 0.82rem;
+  font-family: 'SFMono-Regular', 'Consolas', 'Liberation Mono', monospace;
+  background: var(--m3-surface-container-highest);
+  border: 1px solid var(--m3-outline);
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  color: var(--m3-on-surface);
+  font-weight: 600;
+}
+
+/* Also update storage keys export list */

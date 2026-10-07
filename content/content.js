@@ -23,12 +23,12 @@
 ============================================================= */
 const GENDER_MAP = {
   'Female': 'Female',
-  'Male':   'Male',
+  'Male': 'Male',
 };
 
 const ID_PROOF_MAP = {
   'Aadhaar Card': 'Aadhaar Card',
-  'Passport':     'Passport',
+  'Passport': 'Passport',
 };
 
 /* =============================================================
@@ -101,7 +101,7 @@ async function fillDropdown(triggerEl, targetText) {
     // Traverse to the closest node that has the onChange prop
     let node = triggerEl;
     let props = node[propsKey];
-    
+
     // Sometimes the prop is higher up (e.g., wrapper div for the custom select)
     for (let depth = 0; depth < 3; depth++) {
       if (props && props.onChange) {
@@ -109,21 +109,21 @@ async function fillDropdown(triggerEl, targetText) {
         const evt = {
           target: { value: targetText },
           currentTarget: { value: targetText },
-          preventDefault: () => {},
-          stopPropagation: () => {},
-          persist: () => {},
+          preventDefault: () => { },
+          stopPropagation: () => { },
+          persist: () => { },
           nativeEvent: new Event("change")
         };
         try {
           props.onChange(evt);
-          
+
           // Nudge the native value setter just in case
           const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set;
           if (setter) setter.call(triggerEl, targetText);
-          
+
           triggerEl.dispatchEvent(new Event("input", { bubbles: true }));
           triggerEl.dispatchEvent(new Event("change", { bubbles: true }));
-          
+
           console.log(`[TTD Autofill] React-hacked dropdown to "${targetText}"`);
           return true; // Instant fill complete!
         } catch (e) {
@@ -146,10 +146,10 @@ async function fillDropdown(triggerEl, targetText) {
 
   function realClick(el) {
     el.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
-    el.dispatchEvent(new MouseEvent('mouseover',  { bubbles: true }));
-    el.dispatchEvent(new MouseEvent('mousedown',  { bubbles: true, cancelable: true }));
-    el.dispatchEvent(new MouseEvent('mouseup',    { bubbles: true, cancelable: true }));
-    el.dispatchEvent(new MouseEvent('click',      { bubbles: true, cancelable: true }));
+    el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    el.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     el.click();
   }
 
@@ -168,7 +168,7 @@ async function fillDropdown(triggerEl, targetText) {
     if (option) {
       triggerEl.value = option.value;
       triggerEl.dispatchEvent(new Event('change', { bubbles: true }));
-      triggerEl.dispatchEvent(new Event('input',  { bubbles: true }));
+      triggerEl.dispatchEvent(new Event('input', { bubbles: true }));
       return true;
     }
     return false;
@@ -246,18 +246,18 @@ function findPilgrimRowsByFieldNames() {
   if (nameInputs.length === 0) {
     nameInputs = [...document.querySelectorAll('input[name="name" i]')];
   }
-  
+
   if (nameInputs.length === 0) return null; // Signal to use fallback
 
   // Gather arrays of the other inputs by their expected names
   const ageInputs = [...document.querySelectorAll('input[name="age" i]')];
   const genderInputs = [...document.querySelectorAll('input[name="gender" i]')];
-  
+
   let idProofInputs = [...document.querySelectorAll('input[name="photoIdType" i]')];
   if (idProofInputs.length === 0) {
     idProofInputs = [...document.querySelectorAll('input[name="idType" i]')];
   }
-  
+
   let idNumberInputs = [...document.querySelectorAll('input[name="idProofNumber" i]')];
   if (idNumberInputs.length === 0) {
     idNumberInputs = [...document.querySelectorAll('input[name="idNumber" i]')];
@@ -272,10 +272,10 @@ function findPilgrimRowsByFieldNames() {
       rowId,
       nameInput,
       // Zip by index (this handles pages where IDs don't match or don't exist)
-      ageInput:       ageInputs[index],
-      genderTrigger:  genderInputs[index],
+      ageInput: ageInputs[index],
+      genderTrigger: genderInputs[index],
       idProofTrigger: idProofInputs[index],
-      idNumberInput:  idNumberInputs[index] // Pre-cache this if found
+      idNumberInput: idNumberInputs[index] // Pre-cache this if found
     };
   });
 }
@@ -338,15 +338,15 @@ async function fillPilgrimRows(pilgrims) {
       const rowInputs = rows[i];
       const rowId = rowInputs[0]?.getAttribute('id') ?? String(i);
       const textInputs = rowInputs.filter(el => !el.readOnly && el.type !== 'hidden');
-      const readOnly   = rowInputs.filter(el => el.readOnly);
+      const readOnly = rowInputs.filter(el => el.readOnly);
 
       rowDataList.push({
         index: i,
         rowId: rowId,
-        nameInput:      document.querySelector(`input[name="fname"][id="${rowId}"]`)       || textInputs[0] || null,
-        ageInput:       document.querySelector(`input[name="age"][id="${rowId}"]`)         || textInputs[1] || null,
-        genderTrigger:  document.querySelector(`input[name="gender"][id="${rowId}"]`)      || readOnly[0]   || null,
-        idProofTrigger: document.querySelector(`input[name="photoIdType"][id="${rowId}"]`) || readOnly[1]   || null,
+        nameInput: document.querySelector(`input[name="fname"][id="${rowId}"]`) || textInputs[0] || null,
+        ageInput: document.querySelector(`input[name="age"][id="${rowId}"]`) || textInputs[1] || null,
+        genderTrigger: document.querySelector(`input[name="gender"][id="${rowId}"]`) || readOnly[0] || null,
+        idProofTrigger: document.querySelector(`input[name="photoIdType"][id="${rowId}"]`) || readOnly[1] || null,
         pilgrim: pilgrims[i]
       });
     }
@@ -358,7 +358,7 @@ async function fillPilgrimRows(pilgrims) {
   for (const data of rowDataList) {
     try {
       if (data.nameInput) fillInput(data.nameInput, data.pilgrim.name);
-      if (data.ageInput)  fillInput(data.ageInput, String(data.pilgrim.age));
+      if (data.ageInput) fillInput(data.ageInput, String(data.pilgrim.age));
     } catch (err) {
       console.error(`[TTD Autofill] Phase 1 error (Row ${data.index + 1}):`, err);
     }
@@ -394,19 +394,19 @@ async function fillPilgrimRows(pilgrims) {
   for (const data of rowDataList) {
     try {
       let idNumberInput = data.idNumberInput;
-      
+
       if (!idNumberInput) {
         idNumberInput = await waitFor(() => {
           // 1. Index-based lookup (solves dynamically added inputs on Virtual Seva)
           const allIdProof = [...document.querySelectorAll('input[name="idProofNumber" i]')];
           if (allIdProof[data.index]) return allIdProof[data.index];
-          
+
           const allId = [...document.querySelectorAll('input[name="idNumber" i]')];
           if (allId[data.index]) return allId[data.index];
 
           // 2. ID-based fallback
-          const byName = document.querySelector(`input[name="idProofNumber" i][id="${data.rowId}"]`) || 
-                         document.querySelector(`input[name*="number" i][id="${data.rowId}"]`);
+          const byName = document.querySelector(`input[name="idProofNumber" i][id="${data.rowId}"]`) ||
+            document.querySelector(`input[name*="number" i][id="${data.rowId}"]`);
           if (byName) return byName;
 
           // 3. Floating-input fallback
@@ -446,9 +446,9 @@ async function fillPilgrimRows(pilgrims) {
 ============================================================= */
 async function fillGeneralDetails(details) {
   const selectors = {
-    email:   ['input[name*="mail" i]', 'input[type="email"]', 'input[placeholder*="mail" i]', 'input[formcontrolname*="email"]'],
-    city:    ['input[name*="city" i]', 'input[placeholder*="City" i]', 'input[formcontrolname*="city"]'],
-    state:   ['input[name*="state" i]', 'input[placeholder*="State" i]', 'input[formcontrolname*="state"]'],
+    email: ['input[name*="mail" i]', 'input[type="email"]', 'input[placeholder*="mail" i]', 'input[formcontrolname*="email"]'],
+    city: ['input[name*="city" i]', 'input[placeholder*="City" i]', 'input[formcontrolname*="city"]'],
+    state: ['input[name*="state" i]', 'input[placeholder*="State" i]', 'input[formcontrolname*="state"]'],
     country: ['input[name*="country" i]', 'input[placeholder*="Country" i]', 'input[formcontrolname*="country"]'],
     pincode: ['input[name*="pin" i]', 'input[placeholder*="Pin" i]', 'input[placeholder*="pincode" i]', 'input[formcontrolname*="pin"]'],
     gothram: ['input[name*="gothra" i]', 'input[placeholder*="Gothra" i]', 'input[formcontrolname*="gothram"]'],
@@ -463,7 +463,7 @@ async function fillGeneralDetails(details) {
           fillInput(input, details[key]);
           break;
         }
-      } catch (_) {}
+      } catch (_) { }
     }
   }
 }
@@ -495,3 +495,99 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 });
 
 console.log('[TTD Autofill] Content script loaded (v7.1 -- Field-Based Detection Architecture). Ready.');
+
+/* =============================================================
+   KEYBOARD SHORTCUT — AUTOFILL WITHOUT OPENING POPUP
+   Reads shortcut config from chrome.storage.local (key: 'ttd_shortcut').
+   Default: Alt+A. Configurable from Settings → Keyboard Shortcut tab.
+============================================================= */
+
+function normaliseKey(e) {
+  // Build a canonical string like "Alt+Shift+A" from the event
+  const parts = [];
+  if (e.ctrlKey) parts.push('Ctrl');
+  if (e.altKey) parts.push('Alt');
+  if (e.shiftKey) parts.push('Shift');
+  const key = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+  parts.push(key);
+  return parts.join('+');
+}
+
+document.addEventListener('keydown', (e) => {
+  // Ignore when user is typing inside an input / textarea / select
+  const tag = (e.target.tagName || '').toUpperCase();
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) return;
+
+  chrome.storage.local.get(['ttd_shortcut', 'ttd_shortcut_enabled', 'ttd_pilgrims', 'ttd_general'], (res) => {
+    const enabled = res.ttd_shortcut_enabled !== false; // default true
+    if (!enabled) return;
+
+    const savedShortcut = res.ttd_shortcut || 'Alt+A';
+    const pressed = normaliseKey(e);
+
+    if (pressed !== savedShortcut) return;
+
+    // Prevent browser default (e.g. Alt+A might open browser menu)
+    e.preventDefault();
+    e.stopPropagation();
+
+    const pilgrims = res.ttd_pilgrims || [];
+    const general = res.ttd_general || {};
+
+    if (pilgrims.length === 0 && Object.values(general).every(v => !v)) {
+      showShortcutBanner('No pilgrim or address data saved in the extension yet.', 'error');
+      return;
+    }
+
+    (async () => {
+      try {
+        showShortcutBanner('Autofilling…', 'info');
+        const { filled, errors } = await fillPilgrimRows(pilgrims);
+        await fillGeneralDetails(general);
+        if (errors && errors.length > 0) {
+          showShortcutBanner(`Filled ${filled} field(s) with ${errors.length} warning(s). Check console.`, 'warn');
+        } else {
+          showShortcutBanner(`Autofilled instantly via ${savedShortcut}!`, 'success');
+        }
+      } catch (err) {
+        showShortcutBanner('Autofill error: ' + err.message, 'error');
+      }
+    })();
+  });
+}, true);
+
+/* Small on-page banner so user gets feedback without opening the popup */
+function showShortcutBanner(message, type = 'info') {
+  let banner = document.getElementById('__ttd_shortcut_banner__');
+  if (!banner) {
+    banner = document.createElement('div');
+    banner.id = '__ttd_shortcut_banner__';
+    Object.assign(banner.style, {
+      position: 'fixed',
+      bottom: '24px',
+      right: '24px',
+      zIndex: '2147483647',
+      padding: '10px 18px',
+      borderRadius: '999px',
+      fontSize: '14px',
+      fontWeight: '700',
+      fontFamily: 'system-ui, sans-serif',
+      boxShadow: '0 4px 16px rgba(0,0,0,0.3)',
+      transition: 'opacity 0.4s',
+      pointerEvents: 'none',
+      color: '#fff',
+    });
+    document.body.appendChild(banner);
+  }
+  const colours = {
+    success: '#2E7D32',
+    error: '#B71C1C',
+    warn: '#E65100',
+    info: '#1565C0',
+  };
+  banner.style.background = colours[type] || colours.info;
+  banner.style.opacity = '1';
+  banner.textContent = message;
+  clearTimeout(banner._t);
+  banner._t = setTimeout(() => { banner.style.opacity = '0'; }, 2800);
+}
