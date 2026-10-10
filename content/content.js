@@ -50,7 +50,10 @@ async function waitFor(finderFn, maxTimeoutMs = 300) {
 }
 
 /* =============================================================
-   REACT / ANGULAR INPUT FILL HELPER (With Attribute Unlocking)
+   REACT 18 INPUT FILL HELPER (Browser Engine Text Insertion)
+   Uses document.execCommand('insertText') which routes directly through
+   the browser editing pipeline. This updates React 18's internal _valueTracker
+   and state bindings without getting cleared or triggering blur errors.
 ============================================================= */
 function fillInput(input, value) {
   if (!input || value === undefined || value === null || value === '') return;
@@ -60,111 +63,118 @@ function fillInput(input, value) {
   }
 
   input.focus();
-  input.click();
+  input.click?.();
+  input.select?.();
 
-  const nativeSetter = Object.getOwnPropertyDescriptor(
-    window.HTMLInputElement.prototype, 'value'
-  );
-  if (nativeSetter && nativeSetter.set) {
-    nativeSetter.set.call(input, value);
-  } else {
-    input.value = value;
+  let execSuccess = false;
+  try {
+    execSuccess = document.execCommand('insertText', false, String(value));
+  } catch (_) {
+    execSuccess = false;
   }
 
-  ['input', 'change', 'blur'].forEach(evt => {
-    input.dispatchEvent(new Event(evt, { bubbles: true, cancelable: true }));
-  });
-  input.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
+  // Fallback to prototype setter + React tracker reset if execCommand didn't update value
+  if (!execSuccess || input.value !== String(value)) {
+    const nativeSetter = Object.getOwnPropertyDescriptor(
+      window.HTMLInputElement.prototype, 'value'
+    );
+    if (nativeSetter && nativeSetter.set) {
+      nativeSetter.set.call(input, value);
+    } else {
+      input.value = value;
+    }
 
-  if (input.value !== value) {
+    if (input._valueTracker) {
+      input._valueTracker.setValue('');
+    }
+
+    ['input', 'change'].forEach(evt => {
+      input.dispatchEvent(new Event(evt, { bubbles: true, cancelable: true }));
+    });
+  }
+
+  // Dispatch events to finalize state and validation
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  input.dispatchEvent(new Event('blur', { bubbles: true }));
+
+  if (input.value !== String(value)) {
     console.warn(`[TTD Autofill] Value mismatch. Expected "${value}", got "${input.value}"`);
   }
 }
 
 /* =============================================================
-   DROPDOWN FILL HELPER (With React Fiber Hack)
+   CDP HARDWARE CLICK HELPER (isTrusted === true)
+   Sends exact pixel coordinates to the background service worker
+   which dispatches real mouse events via Chrome DevTools Protocol.
+   This guarantees event.isTrusted === true and completely bypasses
+   TTD's anti-autofill click protections.
+============================================================= */
+function scrollIntoCenter(el) {
+  if (!el) return;
+  try {
+    const r = el.getBoundingClientRect();
+    const topClearance = r.top;
+    const bottomClearance = window.innerHeight - r.bottom;
+
+    // Center if element is too close to top or bottom edge (<100px top, <220px bottom)
+    // This guarantees ample vertical space for floating dropdown menus to open downwards
+    if (topClearance < 100 || bottomClearance < 220) {
+      el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    }
+  } catch (_) {}
+}
+
+function cdpClick(el) {
+  return new Promise((resolve) => {
+    if (!el) return resolve(false);
+
+    scrollIntoCenter(el);
+
+    const rect = el.getBoundingClientRect();
+    const x = Math.round(rect.left + (rect.width > 0 ? rect.width / 2 : 10));
+    const y = Math.round(rect.top + (rect.height > 0 ? rect.height / 2 : 10));
+
+    // Clamp coordinates safely within the visible viewport
+    const clampedX = Math.max(5, Math.min(x, window.innerWidth - 5));
+    const clampedY = Math.max(5, Math.min(y, window.innerHeight - 5));
+
+    chrome.runtime.sendMessage({ action: 'CDP_CLICK', x: clampedX, y: clampedY }, (res) => {
+      if (chrome.runtime.lastError || !res?.success) {
+        // Fallback: Dispatch synthetic click if debugger is unavailable
+        el.click?.();
+        resolve(false);
+      } else {
+        resolve(true);
+      }
+    });
+  });
+}
+
+/* =============================================================
+   DROPDOWN FILL HELPER (Hardware Click & Option Match)
 ============================================================= */
 async function fillDropdown(triggerEl, targetText) {
   if (!triggerEl || !targetText) return false;
 
   const normTarget = targetText.trim().toLowerCase();
 
-  // --- HACK: Bypass UI entirely by invoking React's internal onChange ---
-  // TTD's frontend is built with React. Rather than simulating clicks and 
-  // waiting for animations, we can directly set the value if we find the 
-  // internal React Fiber node attached to the DOM element.
-  const propsKey = Object.keys(triggerEl).find(
-    k => k.startsWith("__reactFiber$") || k.startsWith("__reactInternalInstance$") || k.startsWith("__reactProps$")
-  );
-
-  if (propsKey && triggerEl[propsKey]) {
-    // Traverse to the closest node that has the onChange prop
-    let node = triggerEl;
-    let props = node[propsKey];
-
-    // Sometimes the prop is higher up (e.g., wrapper div for the custom select)
-    for (let depth = 0; depth < 3; depth++) {
-      if (props && props.onChange) {
-        // We must dispatch a synthetic React event
-        const evt = {
-          target: { value: targetText },
-          currentTarget: { value: targetText },
-          preventDefault: () => { },
-          stopPropagation: () => { },
-          persist: () => { },
-          nativeEvent: new Event("change")
-        };
-        try {
-          props.onChange(evt);
-
-          // Nudge the native value setter just in case
-          const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set;
-          if (setter) setter.call(triggerEl, targetText);
-
-          triggerEl.dispatchEvent(new Event("input", { bubbles: true }));
-          triggerEl.dispatchEvent(new Event("change", { bubbles: true }));
-
-          console.log(`[TTD Autofill] React-hacked dropdown to "${targetText}"`);
-          return true; // Instant fill complete!
-        } catch (e) {
-          console.warn("[TTD Autofill] React hack failed, falling back to UI simulation", e);
-        }
-        break; // Found the prop but it failed, so break to fallback
-      }
-      node = node.parentElement;
-      if (!node) break;
-      const nextKey = Object.keys(node).find(k => k.startsWith("__reactProps$"));
-      if (nextKey) props = node[nextKey];
-    }
-  }
-
-  // --- FALLBACK: UI Simulation ---
   function isVisible(el) {
+    if (!el || !document.body.contains(el)) return false;
     const r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0 && r.top < window.innerHeight && r.bottom > 0;
-  }
-
-  function realClick(el) {
-    el.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
-    el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
-    el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
-    el.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
-    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    el.click();
-  }
-
-  function closeAnyOpen() {
-    document.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true })
-    );
-    document.body.click();
+    if (r.width === 0 || r.height === 0) return false;
+    const style = window.getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+    return true;
   }
 
   /* ---- CASE 1: Native <select> ---- */
   if (triggerEl.tagName === 'SELECT') {
-    const option = [...triggerEl.options].find(
-      opt => opt.text.trim().toLowerCase() === normTarget || opt.value.toLowerCase() === normTarget
-    );
+    const option = [...triggerEl.options].find(opt => {
+      const t = (opt.text || '').trim().toLowerCase();
+      const v = (opt.value || '').trim().toLowerCase();
+      return t === normTarget || v === normTarget || t.startsWith(normTarget) || t.includes(normTarget);
+    });
     if (option) {
       triggerEl.value = option.value;
       triggerEl.dispatchEvent(new Event('change', { bubbles: true }));
@@ -174,62 +184,89 @@ async function fillDropdown(triggerEl, targetText) {
     return false;
   }
 
-  /* ---- Open the TTD custom dropdown trigger ---- */
-  realClick(triggerEl);
-  await sleep(20);
+  // Ensure the trigger is well-centered in the viewport with ample room below it
+  scrollIntoCenter(triggerEl);
+  await sleep(30);
+
+  /* ---- Step 1: Click the chevron / dropdown trigger via hardware click ---- */
+  const chevron = triggerEl.parentElement?.querySelector('svg, i, [class*="arrow"], [class*="chevron"], [class*="caret"]');
+  const targetToClick = chevron || triggerEl;
+
+  await cdpClick(targetToClick);
 
   const optionSelectors = [
     'li.floatingDropdown_listItem__tU_5x',
     'li[class*="floatingDropdown"]',
-    'ul li', 'ol li',
-    'mat-option', '.mat-option', '.mat-mdc-option',
-    '.cdk-overlay-container li', '.cdk-overlay-container [role="option"]',
-    '[role="option"]', '[role="listbox"] li',
-    'li.p-dropdown-item', '.ng-option',
-    'li[class*="option"]', 'li[class*="item"]',
+    'li[class*="listItem"]',
+    'ul li', 'ol li', 'li',
+    '[role="option"]', '[role="listbox"] [role="option"]',
     'div[class*="option"]', 'div[class*="item"]'
   ].join(', ');
 
   const findOptionFn = () => {
-    const candidates = [...document.querySelectorAll(optionSelectors)];
-    for (const el of candidates) {
-      if (isVisible(el) && el.textContent.trim().toLowerCase() === normTarget) {
+    // Filter visible candidates
+    const visibleCandidates = [...document.querySelectorAll(optionSelectors)].filter(isVisible);
+
+    // 1. Exact match (crucial: avoids "female" matching "male")
+    for (const el of visibleCandidates) {
+      const text = (el.textContent || el.innerText || '').trim().toLowerCase();
+      if (text === normTarget) {
         return el;
       }
     }
+
+    // 2. Whole-word match
+    for (const el of visibleCandidates) {
+      const text = (el.textContent || el.innerText || '').trim().toLowerCase();
+      const words = text.split(/[\s,()/-]+/);
+      if (words.includes(normTarget)) {
+        return el;
+      }
+    }
+
+    // 3. Prefix match (e.g. "Aadhaar Card (UID)" starts with "aadhaar card")
+    for (const el of visibleCandidates) {
+      const text = (el.textContent || el.innerText || '').trim().toLowerCase();
+      if (text.startsWith(normTarget)) {
+        return el;
+      }
+    }
+
     return null;
   };
 
-  let match = await waitFor(findOptionFn, 140);
+  let match = await waitFor(findOptionFn, 400);
 
+  // If not opened, click the input trigger directly
   if (!match) {
-    realClick(triggerEl);
-    await sleep(25);
-    match = await waitFor(findOptionFn, 200);
+    scrollIntoCenter(triggerEl);
+    await sleep(20);
+    await cdpClick(triggerEl);
+    match = await waitFor(findOptionFn, 400);
   }
 
   if (match) {
-    realClick(match);
-    await sleep(15);
+    scrollIntoCenter(match);
+    await sleep(25);
+    await cdpClick(match);
+    await sleep(80);
     return true;
   }
 
-  /* ---- CASE 3: Universal text-scan fallback ---- */
-  const allEls = [...document.querySelectorAll('*')];
-  const textMatch = allEls.find(el => {
-    if (el.childElementCount > 0) return false;
-    if (el.textContent.trim().toLowerCase() !== normTarget) return false;
-    return isVisible(el);
+  /* ---- Fallback: universal visible text scan ---- */
+  const allLeafEls = [...document.querySelectorAll('*')].filter(el => {
+    if (el.childElementCount > 0 || !isVisible(el)) return false;
+    const text = (el.textContent || el.innerText || '').trim().toLowerCase();
+    return text === normTarget || text.startsWith(normTarget);
   });
-
-  if (textMatch) {
-    realClick(textMatch);
-    await sleep(15);
+  if (allLeafEls.length > 0) {
+    scrollIntoCenter(allLeafEls[0]);
+    await sleep(25);
+    await cdpClick(allLeafEls[0]);
+    await sleep(80);
     return true;
   }
 
-  closeAnyOpen();
-  await sleep(20);
   console.warn('[TTD Autofill] No visible option found for "' + targetText + '"');
   return false;
 }
@@ -306,6 +343,10 @@ function findPilgrimRowsByIdGroupsFallback() {
    MAIN FILL FUNCTION (v7.1 Field-Based 3-Phase Architecture)
 ============================================================= */
 async function fillPilgrimRows(pilgrims) {
+  if (!pilgrims || pilgrims.length === 0) {
+    return { filled: 0, errors: [] };
+  }
+
   const startTime = performance.now();
   const errors = [];
   let filled = 0;
@@ -395,21 +436,26 @@ async function fillPilgrimRows(pilgrims) {
     try {
       let idNumberInput = data.idNumberInput;
 
-      if (!idNumberInput) {
+      if (!idNumberInput || !document.body.contains(idNumberInput)) {
         idNumberInput = await waitFor(() => {
-          // 1. Index-based lookup (solves dynamically added inputs on Virtual Seva)
-          const allIdProof = [...document.querySelectorAll('input[name="idProofNumber" i]')];
+          // 1. Row-scoped lookup (most accurate on multi-row forms)
+          if (data.nameInput) {
+            const rowContainer = data.nameInput.closest('.row, [class*="row"], [class*="pilgrim"], [class*="card"], form') || data.nameInput.parentElement?.parentElement;
+            if (rowContainer) {
+              const inRow = rowContainer.querySelector('input[name="idProofNumber" i], input[name="idNumber" i], input[placeholder*="ID" i], input[placeholder*="Number" i]');
+              if (inRow && inRow !== data.nameInput && inRow !== data.ageInput) return inRow;
+            }
+          }
+
+          // 2. Index-based lookup across all ID number inputs
+          const allIdProof = [...document.querySelectorAll('input[name="idProofNumber" i], input[name="idNumber" i], input[placeholder*="Photo Id Number" i]')];
           if (allIdProof[data.index]) return allIdProof[data.index];
 
-          const allId = [...document.querySelectorAll('input[name="idNumber" i]')];
-          if (allId[data.index]) return allId[data.index];
-
-          // 2. ID-based fallback
-          const byName = document.querySelector(`input[name="idProofNumber" i][id="${data.rowId}"]`) ||
-            document.querySelector(`input[name*="number" i][id="${data.rowId}"]`);
+          // 3. ID-based fallback
+          const byName = document.querySelector(`input[name="idProofNumber" i][id="${data.rowId}"], input[name*="number" i][id="${data.rowId}"]`);
           if (byName) return byName;
 
-          // 3. Floating-input fallback
+          // 4. Floating-input fallback
           const currentInputs = [...document.querySelectorAll(`input.floating-input[id="${data.rowId}"]`)];
           const textOnly = currentInputs.filter(el => !el.readOnly && el.type !== 'hidden');
           if (textOnly[2]) return textOnly[2];
@@ -419,7 +465,7 @@ async function fillPilgrimRows(pilgrims) {
             return lastInput;
           }
           return null;
-        }, 250);
+        }, 600);
       }
 
       if (idNumberInput) {
@@ -440,70 +486,224 @@ async function fillPilgrimRows(pilgrims) {
 }
 
 /* =============================================================
-   GENERAL / ADDRESS DETAILS FILL (Direct selector matching)
-   Uses precise name/placeholder selectors that only match general
-   detail fields — never matches pilgrim inputs (fname, age, etc.)
+   GENERAL / ADDRESS DETAILS FILL
+   Handles both text inputs (Email, City, Pincode, Gothram) and
+   dropdown/select inputs (State, Country) with full CDP click support.
 ============================================================= */
 async function fillGeneralDetails(details) {
-  const selectors = {
-    email: ['input[name*="mail" i]', 'input[type="email"]', 'input[placeholder*="mail" i]', 'input[formcontrolname*="email"]'],
-    city: ['input[name*="city" i]', 'input[placeholder*="City" i]', 'input[formcontrolname*="city"]'],
-    state: ['input[name*="state" i]', 'input[placeholder*="State" i]', 'input[formcontrolname*="state"]'],
-    country: ['input[name*="country" i]', 'input[placeholder*="Country" i]', 'input[formcontrolname*="country"]'],
-    pincode: ['input[name*="pin" i]', 'input[placeholder*="Pin" i]', 'input[placeholder*="pincode" i]', 'input[formcontrolname*="pin"]'],
-    gothram: ['input[name*="gothra" i]', 'input[placeholder*="Gothra" i]', 'input[formcontrolname*="gothram"]'],
-  };
+  if (!details || Object.keys(details).length === 0) return 0;
 
-  for (const [key, sels] of Object.entries(selectors)) {
-    if (!details[key]) continue;
-    for (const sel of sels) {
+  let filledCount = 0;
+
+  const fieldConfigs = [
+    {
+      key: 'email',
+      value: details.email,
+      selectors: [
+        'input[name*="mail" i]',
+        'input[type="email"]',
+        'input[placeholder*="mail" i]',
+        'input[id*="mail" i]',
+        'input[formcontrolname*="email" i]',
+        'input[formcontrolname*="mail" i]'
+      ]
+    },
+    {
+      key: 'city',
+      value: details.city,
+      selectors: [
+        'input[name*="city" i]',
+        'input[placeholder*="City" i]',
+        'input[id*="city" i]',
+        'input[formcontrolname*="city" i]',
+        'input[name*="town" i]',
+        'input[placeholder*="Town" i]'
+      ]
+    },
+    {
+      key: 'pincode',
+      value: details.pincode,
+      selectors: [
+        'input[name*="pin" i]',
+        'input[name*="zip" i]',
+        'input[placeholder*="Pin" i]',
+        'input[placeholder*="pincode" i]',
+        'input[placeholder*="zip" i]',
+        'input[id*="pin" i]',
+        'input[id*="zip" i]',
+        'input[formcontrolname*="pin" i]',
+        'input[formcontrolname*="zip" i]',
+        'input[formcontrolname*="pincode" i]'
+      ]
+    },
+    {
+      key: 'gothram',
+      value: details.gothram,
+      selectors: [
+        'input[name*="gothra" i]',
+        'input[placeholder*="Gothra" i]',
+        'input[id*="gothra" i]',
+        'input[formcontrolname*="gothra" i]',
+        'input[formcontrolname*="gothram" i]'
+      ]
+    },
+    {
+      key: 'state',
+      value: details.state,
+      selectors: [
+        'select[name*="state" i]',
+        'select[id*="state" i]',
+        'select[formcontrolname*="state" i]',
+        'input[name*="state" i]',
+        'input[placeholder*="State" i]',
+        'input[id*="state" i]',
+        'input[formcontrolname*="state" i]',
+        '[id*="state" i][role="combobox"]',
+        'div[class*="state" i] [role="combobox"]'
+      ]
+    },
+    {
+      key: 'country',
+      value: details.country || 'India',
+      selectors: [
+        'select[name*="country" i]',
+        'select[id*="country" i]',
+        'select[formcontrolname*="country" i]',
+        'input[name*="country" i]',
+        'input[placeholder*="Country" i]',
+        'input[id*="country" i]',
+        'input[formcontrolname*="country" i]',
+        '[id*="country" i][role="combobox"]',
+        'div[class*="country" i] [role="combobox"]'
+      ]
+    }
+  ];
+
+  // Pass 1: Fill all pure text inputs instantaneously (<5ms)
+  // If an element is a dropdown or select, queue it for Pass 2
+  const dropdownFieldsToProcess = [];
+
+  for (const config of fieldConfigs) {
+    if (!config.value) continue;
+    for (const sel of config.selectors) {
       try {
-        const input = document.querySelector(sel);
-        if (input) {
-          fillInput(input, details[key]);
+        const el = document.querySelector(sel);
+        if (!el) continue;
+
+        const isNativeSelect = el.tagName === 'SELECT';
+        const isCustomDropdown = el.readOnly || el.hasAttribute('readonly') ||
+          el.getAttribute('role') === 'combobox' ||
+          el.getAttribute('aria-haspopup') === 'listbox' ||
+          el.classList.contains('floating-select') ||
+          el.classList.contains('custom-select');
+
+        if (isNativeSelect || isCustomDropdown) {
+          dropdownFieldsToProcess.push({ el, value: config.value });
+          break;
+        } else {
+          // Pure text input — fills instantaneously!
+          fillInput(el, config.value);
+          filledCount++;
           break;
         }
-      } catch (_) { }
+      } catch (_) {}
     }
+  }
+
+  // Pass 2: Sequential dropdown fill via CDP (only runs if any fields are dropdowns)
+  for (const item of dropdownFieldsToProcess) {
+    try {
+      const success = await fillDropdown(item.el, item.value);
+      if (success) {
+        filledCount++;
+      }
+    } catch (_) {}
+  }
+
+  return filledCount;
+}
+
+/* =============================================================
+   LAYOUT ORDER DETECTION
+   Determines whether General Details or Pilgrim Rows appear first
+   in the page DOM so the extension scrolls smoothly top-to-bottom.
+============================================================= */
+function isGeneralDetailsAbovePilgrims() {
+  const firstGeneral = document.querySelector(
+    'input[name*="mail" i], input[type="email"], input[name*="city" i], select[name*="state" i], input[name*="state" i], input[name*="pin" i]'
+  );
+  const firstPilgrim = document.querySelector(
+    'input[name="fname" i], input[name="name" i], input.floating-input'
+  );
+
+  if (!firstGeneral || !firstPilgrim) return false;
+
+  // bit 4 (DOCUMENT_POSITION_FOLLOWING) means firstGeneral is physically above firstPilgrim
+  return Boolean(firstGeneral.compareDocumentPosition(firstPilgrim) & Node.DOCUMENT_POSITION_FOLLOWING);
+}
+
+/* =============================================================
+   EXECUTION ROUTER
+   Executes pilgrim rows and general details sequentially with CDP
+   hardware clicks and cleans up debugger attachment at the end.
+============================================================= */
+async function executeAutofill(pilgrims, generalDetails) {
+  try {
+    const isGeneralOnTop = isGeneralDetailsAbovePilgrims();
+    let pilgrimResult = { filled: 0, errors: [] };
+    let generalFilled = 0;
+
+    if (isGeneralOnTop) {
+      console.log('[TTD Autofill] Layout detected: General Details on top. Filling General Details first.');
+      generalFilled = await fillGeneralDetails(generalDetails);
+      pilgrimResult = await fillPilgrimRows(pilgrims);
+    } else {
+      console.log('[TTD Autofill] Layout detected: Pilgrim Details on top (or default). Filling Pilgrim Details first.');
+      pilgrimResult = await fillPilgrimRows(pilgrims);
+      generalFilled = await fillGeneralDetails(generalDetails);
+    }
+
+    // If pilgrim rows were not on page (e.g. general details only page),
+    // but general details were filled, clear the "No pilgrim rows found" notice
+    const cleanedErrors = (pilgrimResult.filled === 0 && generalFilled > 0)
+      ? pilgrimResult.errors.filter(e => !e.includes('No pilgrim input rows found'))
+      : pilgrimResult.errors;
+
+    return {
+      success: true,
+      filled: pilgrimResult.filled + generalFilled,
+      errors: cleanedErrors
+    };
+  } catch (err) {
+    console.error('[TTD Autofill] Autofill error:', err);
+    return { success: false, error: err.message };
+  } finally {
+    // Detach debugger after fill completes
+    chrome.runtime.sendMessage({ action: 'CDP_DETACH' });
   }
 }
 
 /* =============================================================
-   MESSAGE LISTENER
+   MESSAGE LISTENER (From Popup)
 ============================================================= */
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.action !== 'FILL_DETAILS') return false;
 
   const { pilgrims = [], generalDetails = {} } = message;
 
-  (async () => {
-    try {
-      const { filled, errors } = await fillPilgrimRows(pilgrims);
-      await fillGeneralDetails(generalDetails);
-
-      if (errors.length > 0) {
-        console.warn('[TTD Autofill] Errors during fill:', errors);
-      }
-      sendResponse({ success: true, filled, errors });
-    } catch (err) {
-      console.error('[TTD Autofill] Unexpected error:', err);
-      sendResponse({ success: false, error: err.message });
-    }
-  })();
+  executeAutofill(pilgrims, generalDetails).then((result) => {
+    sendResponse(result);
+  });
 
   return true;
 });
 
-console.log('[TTD Autofill] Content script loaded (v7.1 -- Field-Based Detection Architecture). Ready.');
+console.log('[TTD Autofill] Content script loaded (v7.4 -- Native Hardware Input Engine). Ready.');
 
 /* =============================================================
    KEYBOARD SHORTCUT — AUTOFILL WITHOUT OPENING POPUP
-   Reads shortcut config from chrome.storage.local (key: 'ttd_shortcut').
-   Default: Alt+A. Configurable from Settings → Keyboard Shortcut tab.
 ============================================================= */
-
 function normaliseKey(e) {
-  // Build a canonical string like "Alt+Shift+A" from the event
   const parts = [];
   if (e.ctrlKey) parts.push('Ctrl');
   if (e.altKey) parts.push('Alt');
@@ -514,12 +714,11 @@ function normaliseKey(e) {
 }
 
 document.addEventListener('keydown', (e) => {
-  // Ignore when user is typing inside an input / textarea / select
   const tag = (e.target.tagName || '').toUpperCase();
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) return;
 
   chrome.storage.local.get(['ttd_shortcut', 'ttd_shortcut_enabled', 'ttd_pilgrims', 'ttd_general'], (res) => {
-    const enabled = res.ttd_shortcut_enabled !== false; // default true
+    const enabled = res.ttd_shortcut_enabled !== false;
     if (!enabled) return;
 
     const savedShortcut = res.ttd_shortcut || 'Alt+A';
@@ -527,7 +726,6 @@ document.addEventListener('keydown', (e) => {
 
     if (pressed !== savedShortcut) return;
 
-    // Prevent browser default (e.g. Alt+A might open browser menu)
     e.preventDefault();
     e.stopPropagation();
 
@@ -542,10 +740,9 @@ document.addEventListener('keydown', (e) => {
     (async () => {
       try {
         showShortcutBanner('Autofilling…', 'info');
-        const { filled, errors } = await fillPilgrimRows(pilgrims);
-        await fillGeneralDetails(general);
-        if (errors && errors.length > 0) {
-          showShortcutBanner(`Filled ${filled} field(s) with ${errors.length} warning(s). Check console.`, 'warn');
+        const result = await executeAutofill(pilgrims, general);
+        if (result.errors && result.errors.length > 0) {
+          showShortcutBanner(`Filled with ${result.errors.length} notice(s). Check console.`, 'warn');
         } else {
           showShortcutBanner(`Autofilled instantly via ${savedShortcut}!`, 'success');
         }
