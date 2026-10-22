@@ -432,47 +432,82 @@ async function fillPilgrimRows(pilgrims) {
   /* -------------------------------------------------------------
      PHASE 3: INSTANT BATCH ID NUMBER FILL
   ------------------------------------------------------------- */
+  const idSelectors = [
+    'input[name="idProofNumber" i]',
+    'input[name="idNumber" i]',
+    'input[placeholder*="Photo Id Number" i]',
+    'input[placeholder*="ID Number" i]',
+    'input[placeholder*="Photo Id" i]',
+    'input[placeholder*="Number" i]'
+  ].join(', ');
+
+  const allNameInputs = rowDataList.map(d => d.nameInput).filter(Boolean);
+  const allAgeInputs = rowDataList.map(d => d.ageInput).filter(Boolean);
+
+  function getAvailableIdInputs() {
+    return [...document.querySelectorAll(idSelectors)].filter(
+      el => !el.readOnly && el.type !== 'hidden' && !allNameInputs.includes(el) && !allAgeInputs.includes(el)
+    );
+  }
+
+  // Wait for React to mount the ID number inputs for all rows
+  await waitFor(() => {
+    const inputs = getAvailableIdInputs();
+    return inputs.length >= rowDataList.length ? inputs : null;
+  }, 600);
+
+  const usedIdInputs = new Set();
+
   for (const data of rowDataList) {
     try {
-      let idNumberInput = data.idNumberInput;
+      let idNumberInput = null;
 
-      if (!idNumberInput || !document.body.contains(idNumberInput)) {
-        idNumberInput = await waitFor(() => {
-          // 1. Row-scoped lookup (most accurate on multi-row forms)
-          if (data.nameInput) {
-            const rowContainer = data.nameInput.closest('.row, [class*="row"], [class*="pilgrim"], [class*="card"], form') || data.nameInput.parentElement?.parentElement;
-            if (rowContainer) {
-              const inRow = rowContainer.querySelector('input[name="idProofNumber" i], input[name="idNumber" i], input[placeholder*="ID" i], input[placeholder*="Number" i]');
-              if (inRow && inRow !== data.nameInput && inRow !== data.ageInput) return inRow;
+      // 1. Specific ID attribute match (e.g. name="idProofNumber" id="0", id="1")
+      if (data.rowId !== undefined && data.rowId !== null) {
+        const byId = document.querySelector(`input[name="idProofNumber" i][id="${data.rowId}"], input[name*="number" i][id="${data.rowId}"]`);
+        if (byId && !usedIdInputs.has(byId) && !byId.readOnly && byId.type !== 'hidden') {
+          idNumberInput = byId;
+        }
+      }
+
+      // 2. Row-scoped lookup (ONLY within a container that belongs strictly to THIS single row)
+      if (!idNumberInput && data.nameInput) {
+        let parent = data.nameInput.parentElement;
+        while (parent && parent !== document.body && parent.tagName !== 'FORM') {
+          const namesInParent = parent.querySelectorAll('input[name="fname" i], input[name="name" i]');
+          if (namesInParent.length === 1) {
+            // Container strictly belongs to this single row!
+            const inRow = parent.querySelector(idSelectors);
+            if (inRow && !usedIdInputs.has(inRow) && !inRow.readOnly && inRow.type !== 'hidden' && inRow !== data.nameInput && inRow !== data.ageInput) {
+              idNumberInput = inRow;
+              break;
             }
           }
+          parent = parent.parentElement;
+        }
+      }
 
-          // 2. Index-based lookup across all ID number inputs
-          const allIdProof = [...document.querySelectorAll('input[name="idProofNumber" i], input[name="idNumber" i], input[placeholder*="Photo Id Number" i]')];
-          if (allIdProof[data.index]) return allIdProof[data.index];
+      // 3. Global index-based lookup across all available ID number inputs (Row 0 -> Input 0, Row 1 -> Input 1)
+      if (!idNumberInput) {
+        const available = getAvailableIdInputs();
+        if (available[data.index] && !usedIdInputs.has(available[data.index])) {
+          idNumberInput = available[data.index];
+        }
+      }
 
-          // 3. ID-based fallback
-          const byName = document.querySelector(`input[name="idProofNumber" i][id="${data.rowId}"], input[name*="number" i][id="${data.rowId}"]`);
-          if (byName) return byName;
-
-          // 4. Floating-input fallback
-          const currentInputs = [...document.querySelectorAll(`input.floating-input[id="${data.rowId}"]`)];
-          const textOnly = currentInputs.filter(el => !el.readOnly && el.type !== 'hidden');
-          if (textOnly[2]) return textOnly[2];
-
-          const lastInput = textOnly[textOnly.length - 1];
-          if (lastInput && lastInput !== data.nameInput && lastInput !== data.ageInput) {
-            return lastInput;
-          }
-          return null;
-        }, 600);
+      // 4. Next available unused ID input fallback
+      if (!idNumberInput) {
+        const available = getAvailableIdInputs();
+        idNumberInput = available.find(el => !usedIdInputs.has(el)) || null;
       }
 
       if (idNumberInput) {
+        usedIdInputs.add(idNumberInput);
         fillInput(idNumberInput, data.pilgrim.idNumber);
         filled++;
       } else {
-        errors.push(`Row ${data.index + 1}: ID Number input did not appear.`);
+        errors.push(`Row ${data.index + 1}: Photo ID Number input did not appear.`);
+        console.warn(`[TTD Autofill] Row ${data.index + 1}: Photo ID Number input did not appear.`);
       }
     } catch (err) {
       errors.push(`Row ${data.index + 1} ID Number error: ${err.message}`);
